@@ -201,7 +201,7 @@ describe('navRowsForRole', () => {
         kind: 'link',
         id: 'notifications',
         label: 'Notifications',
-        path: '/admin/notifications',
+        path: '/notifications',
       },
     ]);
   });
