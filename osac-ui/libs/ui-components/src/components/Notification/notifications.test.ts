@@ -52,7 +52,6 @@ import {
 } from '../../test-utils/createMockConnectTransport';
 import { UnauthorizedError } from '../../utils/unauthorizedError';
 
-/** The caller every default fixture row belongs to; tests can pass their own. */
 const CALLER: NotificationsCaller = { username: 'alice' };
 
 const makeNotification = (
@@ -231,7 +230,6 @@ describe('markAllAsReadFilter', () => {
   });
 });
 
-
 describe('severityInFilter', () => {
   it('matches any of the given severities', () => {
     expect(severityInFilter([NotificationSeverity.WARNING, NotificationSeverity.CRITICAL])).toBe(
@@ -343,7 +341,6 @@ describe('masterAnnouncementsFilter', () => {
         makeMasterAnnouncement('tenant-master', NotificationScope.TENANT, 'tenant1'),
         makeNotification('own-copy', NotificationKind.ANNOUNCEMENT),
       ],
-      // The caller must be the platform admin who manages the master rows.
       notificationsCaller: { username: 'alice', isPlatformAdmin: true },
     };
     const { result } = renderWithTransport(
@@ -469,7 +466,6 @@ describe('mock transport fidelity', () => {
     const { wrapper } = makeWrapper(transport);
     const { result } = renderHook(() => useListResource(Notifications, {}), { wrapper });
 
-    // The auth interceptor surfaces an unauthenticated call as UnauthorizedError.
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error).toBeInstanceOf(UnauthorizedError);
   });
@@ -553,7 +549,6 @@ describe('mock transport fidelity', () => {
       },
     );
 
-    // The tenant-admin caller sees their own unread rows plus the unread master.
     await waitFor(() => expect(result.current.unread.data?.total).toBe(3));
 
     let response: { count: number } | undefined;
@@ -566,15 +561,11 @@ describe('mock transport fidelity', () => {
     });
 
     expect(response?.count).toBe(2);
-    // The master announcement never matches a bulk update even though it is
-    // unread and visible: only the single-object delete may touch it.
     await waitFor(() => expect(result.current.unread.data?.total).toBe(1));
     expect(result.current.unread.data?.items[0]?.id).toBe('master');
   });
 
   it('marks another recipient copy through the announcement arm when the filter does not pin the caller', async () => {
-    // The server ORs its announcement visibility arm into every bulk update;
-    // this pins the flip an unpinned (state-only) filter allows.
     const bobCopy = create(NotificationSchema, {
       id: 'bob-copy',
       metadata: { name: 'n-master-bob-tenant1', tenant: 'tenant1' },
@@ -605,8 +596,6 @@ describe('mock transport fidelity', () => {
       },
     );
 
-    // The List shows the caller's own unread rows plus the master; bob's copy
-    // is outside the List scope but inside the bulk visibility arm.
     await waitFor(() => expect(result.current.unread.data?.total).toBe(3));
 
     let response: { count: number } | undefined;
@@ -618,7 +607,6 @@ describe('mock transport fidelity', () => {
       });
     });
 
-    // own-event, own-copy, and bob's copy flipped; the master never matches.
     expect(response?.count).toBe(3);
     await waitFor(() => expect(result.current.unread.data?.total).toBe(1));
     expect(result.current.unread.data?.items[0]?.id).toBe('master');
@@ -649,8 +637,6 @@ describe('mock transport fidelity', () => {
       });
     });
 
-    // row-b is the only unread non-master row the caller can see; the master
-    // never matches a bulk delete, and read rows are untouched.
     expect(response?.count).toBe(1);
     await waitFor(() => expect(result.current.list.data?.total).toBe(2));
     expect(result.current.list.data?.items.map((notification) => notification.id)).toEqual([
@@ -680,8 +666,6 @@ describe('mock transport fidelity', () => {
       {
         users,
         notifications: [],
-        // The caller is the tenant admin creating the announcement and one of
-        // its recipients, so the copy lands in her own view.
         notificationsCaller: { username: 'alice', tenantAdminTenants: ['tenant1'] },
       },
     );
@@ -757,7 +741,6 @@ describe('mock transport fidelity', () => {
       await result.current.remove.mutateAsync({ id: created?.object?.id ?? '' });
     });
 
-    // The master and its copy go together: nothing of the announcement is left.
     await waitFor(() => expect(result.current.list.data?.total).toBe(0));
   });
 
